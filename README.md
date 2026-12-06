@@ -590,3 +590,37 @@ accessibility/
 │       └── journeys/
 │
 └── playwright.nvda.config.ts
+
+
+Finalize the NVDA architecture using a Hybrid Deterministic Speech Validation Engine.
+
+Do not use exact speech matching as the sole validation strategy. Do not introduce AI, LLM APIs or machine learning dependencies.
+
+Build the design around the following validation strategies:
+
+1. Rule-based validation for accessible names, roles, values and states.
+2. Pattern-based validation using regular expressions, required phrases, accepted alternatives and forbidden phrases.
+3. Numerical validation for product prices, quantities, durations, delivery charges and cart totals.
+4. Contextual validation to associate speech with the correct component, action and application state.
+5. Sequence validation for screen reader navigation, structural information and customer journeys.
+6. Independent business-state assertions to validate actual application behaviour.
+
+Use real NVDA through Guidepup for speech capture.
+
+Implement a centralized expectation resolver that combines reusable component contracts, reviewed static business information and independent dynamic test data.
+
+Design a simple custom NVDA assertion API so test scripts remain thin and reusable.
+
+The engine must distinguish confirmed failures, ambiguous speech, missing expectations and infrastructure failures.
+
+Do not pass a test solely because speech approximately matches an expected sentence. Prevent false passes caused by negative states, stale speech, incorrect numerical values and unrelated announcements.
+
+Use reviewed speech snapshots only as supporting regression evidence.
+
+Keep the architecture modular without unnecessary abstractions. Ensure all validation works locally without external APIs.
+
+Design framework self-tests using known accessible and inaccessible fixtures to measure false positives, false negatives and execution reliability.
+
+Update requirements.md, design.md and tasks.md accordingly.
+
+Do not implement application test cases until I approve the finalized architecture.
