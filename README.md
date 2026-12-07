@@ -624,3 +624,5 @@ Design framework self-tests using known accessible and inaccessible fixtures to 
 Update requirements.md, design.md and tasks.md accordingly.
 
 Do not implement application test cases until I approve the finalized architecture.
+<img width="932" height="850" alt="clipboard-79f1c13d-465f-4458-a83b-69e859db0e94" src="https://github.com/user-attachments/assets/df45a36e-5856-405d-9084-4f954e6d5a41" />
+
