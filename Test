@@ -1,0 +1,586 @@
+Automated Screen Reader Accessibility Validation Using NVDA
+
+1. Objective
+
+The objective of NVDA screen reader automation is to ensure that visually impaired customers receive accurate, complete and meaningful information while navigating and interacting with an e-commerce website.
+
+The framework aims to automatically validate whether the information communicated by the screen reader is consistent with the information displayed on the frontend and the intended functionality of the application.
+
+The main objectives are:
+
+- Validate the correctness of screen reader announcements.
+- Ensure consistency between visual and spoken information.
+- Validate accessible names, roles, values and states.
+- Verify product information, prices, colours and variants.
+- Validate dynamic announcements and error messages.
+- Ensure customers can navigate and interact using a keyboard and screen reader.
+- Reduce repetitive manual accessibility testing.
+- Identify accessibility defects before production releases.
+
+2. Problem Statement
+
+Capturing screen reader speech as text does not automatically mean that the information being communicated is correct.
+
+A website may have an accessibility implementation that causes NVDA to announce incorrect or incomplete information.
+
+For example:
+
+Frontend Information| NVDA Announcement| Issue
+Add to cart| Remove from cart| Incorrect button name
+Product price: $999.99| $99.99| Incorrect price
+Blue colour| Black colour| Incorrect product colour
+Product selected| Not checked| Incorrect selection state
+Cart contains 3 items| Cart contains 2 items| Incorrect quantity
+Invalid email address| No error information| Missing validation feedback
+
+Therefore, the framework needs to validate not only whether NVDA is reading information, but also whether it is reading the correct information.
+
+3. Proposed Solution
+
+The proposed solution uses a multi-layer cross-validation approach.
+
+The framework compares information from four different sources:
+
+Layer 1 — Frontend Information
+
+Playwright reads the information displayed on the website.
+
+This includes:
+
+- Product names.
+- Prices.
+- Button labels.
+- Product colours and sizes.
+- Quantities.
+- Error messages.
+- Selected options.
+- Visual information.
+
+This helps establish what a sighted customer sees on the website.
+
+Layer 2 — Business Information
+
+The framework uses independent business information to understand what a component is intended to represent and how it should behave.
+
+This includes:
+
+- Product variant information.
+- Product SKU.
+- Expected product colour.
+- Expected cart quantity.
+- Selected delivery method.
+- Expected pricing information.
+- Business requirements.
+
+This helps establish what the correct information should be.
+
+Layer 3 — Browser Accessibility Information
+
+The framework inspects the browser accessibility tree to identify the information exposed to assistive technologies.
+
+This includes:
+
+- Accessible name.
+- Component role.
+- Description.
+- Selection state.
+- Expanded or collapsed state.
+- Component value.
+- Relationships between elements.
+
+This helps identify whether the frontend is exposing the correct accessibility information.
+
+Layer 4 — Actual NVDA Speech
+
+The framework performs real keyboard and screen reader interactions using NVDA and captures the actual announcements using Guidepup.
+
+The captured speech is compared against the expected information.
+
+This helps establish what information is communicated to the screen reader user.
+
+4. How the Framework Works
+
+The overall execution process is:
+
+1. Identify the component to be tested.
+2. Extract relevant information from the frontend.
+3. Obtain independent business information where required.
+4. Generate the expected accessibility information.
+5. Perform real keyboard and NVDA interactions.
+6. Capture the actual NVDA announcements.
+7. Inspect the browser accessibility information.
+8. Compare expected and actual information.
+9. Generate the test result with supporting evidence.
+
+In simple terms:
+
+Frontend: What the customer sees.
+
+Business data: What the correct information should be.
+
+Accessibility tree: What the browser exposes to assistive technologies.
+
+NVDA: What the screen reader communicates to the customer.
+
+Validation engine: Determines whether the information is correct and consistent.
+
+5. How We Determine What NVDA Should Read
+
+The framework does not require every expected screen reader sentence to be manually written.
+
+Instead, it generates expectations using relevant frontend information, business data and reusable accessibility rules.
+
+Information| Source of Expected Information
+Button name| Visible button label and intended functionality
+Product name| Visible product title
+Product price| Displayed price or independent pricing data
+Product colour| Product variant information and visual swatch
+Product size| Product variant information
+Control role| Reusable accessibility rules
+Selection state| Intended user action and verified application state
+Cart quantity| Initial quantity and customer action
+Error message| Visible error and expected validation rule
+Icon-only button| Intended business functionality
+Delivery charges| Selected delivery option and pricing data
+Dynamic announcement| Expected business event
+
+These sources help the framework establish what information NVDA should communicate without hardcoding every announcement.
+
+6. Practical Validation Scenarios
+
+6.1 Button Name Validation
+
+Frontend: Add to cart
+
+Expected NVDA information: Add to cart, button.
+
+Actual NVDA speech: Remove from cart, button.
+
+Validation| Expected| Actual| Result
+Button name| Add to cart| Remove from cart| Fail
+Component role| Button| Button| Pass
+
+Final Result: Fail
+
+How it works:
+
+- Playwright reads the visible button label.
+- The accessibility rules establish the expected component role.
+- NVDA navigates to the button and announces its information.
+- The framework compares the expected name and role with the actual announcement.
+
+Customer impact: The customer may misunderstand the purpose of the button and perform an unintended action.
+
+6.2 Product Price Validation
+
+Frontend price: $999.99
+
+Expected NVDA information: 999 dollars and 99 cents.
+
+Actual NVDA speech: 99 dollars and 99 cents.
+
+Validation| Expected| Actual| Result
+Price| $999.99| $99.99| Fail
+
+Final Result: Fail
+
+How it works:
+
+- Playwright dynamically extracts the displayed product price.
+- The framework converts the expected price and spoken price into comparable numerical values.
+- The numerical validator compares the values.
+- A mismatch is reported as a defect.
+
+The framework recognizes equivalent representations, such as:
+
+- $999.99
+- 999 dollars and 99 cents
+- Nine hundred ninety-nine dollars and ninety-nine cents
+
+These representations communicate the same monetary value and should not fail simply because their wording is different.
+
+Customer impact: The customer may receive incorrect pricing information and make an incorrect purchasing decision.
+
+6.3 Product Colour Validation
+
+Product colour selectors may display visual colour swatches without visible text.
+
+For example, a customer may see a Blue colour swatch, but NVDA may incorrectly announce it as Black.
+
+Actual frontend colour: Blue
+
+Product variant information: Blue
+
+Expected NVDA information: Blue, radio button, checked.
+
+Actual NVDA speech: Black, radio button, checked.
+
+Validation| Expected| Actual| Result
+Colour name| Blue| Black| Fail
+Component role| Radio button| Radio button| Pass
+Selection state| Checked| Checked| Pass
+
+Final Result: Fail
+
+How the Framework Identifies the Actual Colour
+
+The framework can use the following sources:
+
+1. Visible colour label, if available.
+2. Product variant information.
+3. Product SKU associated with the colour.
+4. CSS background colour of the swatch.
+5. Screenshot or image analysis as supporting evidence.
+
+For example:
+
+Product Information| Value
+Product SKU| TV-65-BLUE
+Product colour| Blue
+Frontend colour| Blue
+CSS colour| RGB(37, 99, 235)
+Browser accessible name| Black
+NVDA announcement| Black
+
+The framework detects that the accessible name does not match the actual product variant.
+
+For product-specific colour names such as Midnight Blue, Space Grey or Graphite, the expected name should come from independent product information rather than CSS colour alone.
+
+Different Colour Validation Scenarios
+
+Frontend Colour| Product Data| Accessible Name| NVDA Speech| Result
+Blue| Blue| Blue| Blue| Pass
+Blue| Blue| Black| Black| Accessibility defect
+Blue| Blue| Blue| Black| Screen reader or capture issue requiring investigation
+Black| Blue| Blue| Blue| Potential visual frontend defect
+Blue| Blue| Missing| No colour announced| Accessibility defect
+
+Customer impact: The customer may select or purchase the wrong product colour.
+
+6.4 Product Selection State Validation
+
+Frontend: 65-inch product size is selected.
+
+Expected NVDA information: 65 inches, radio button, checked.
+
+Actual NVDA speech: 65 inches, radio button, not checked.
+
+Validation| Expected| Actual| Result
+Product size| 65 inches| 65 inches| Pass
+Role| Radio button| Radio button| Pass
+Selection state| Checked| Not checked| Fail
+
+Final Result: Fail
+
+The framework independently verifies the selected product variant through the expected user action and resulting application state.
+
+It then checks whether NVDA communicates the correct selection information.
+
+Customer impact: The customer may not know which product variant is currently selected.
+
+6.5 Icon-Only Button Validation
+
+Some buttons contain only icons without visible textual labels.
+
+Examples include:
+
+- Search icon.
+- Shopping cart icon.
+- Wishlist icon.
+- Close icon.
+- Remove product icon.
+- Account icon.
+
+Since these components may not have visible text, the expected accessible name is determined using the intended functionality of the component.
+
+Frontend component: Shopping cart icon.
+
+Expected functionality: Open shopping cart.
+
+Actual NVDA speech: Search, button.
+
+Final Result: Fail
+
+The framework detects that the accessible name does not communicate the actual purpose of the control.
+
+6.6 Form Validation Errors
+
+Consider a customer entering an invalid email address.
+
+Frontend error: Please enter a valid email address.
+
+Expected accessible information: The email field and its associated validation error.
+
+Actual NVDA speech: Email address, edit.
+
+The framework checks whether the error is communicated through an appropriate accessible mechanism, such as:
+
+- Immediate error announcement.
+- Accessible error summary.
+- Focus movement to the error.
+- Error description associated with the input field.
+
+If the required error information cannot be accessed through any appropriate mechanism, the test fails.
+
+Customer impact: The customer may not understand why the form submission failed or how to correct the error.
+
+6.7 Cart Quantity Validation
+
+Consider a customer adding a product to the shopping cart.
+
+Initial cart quantity: 2
+
+Quantity added: 1
+
+Expected cart quantity: 3
+
+Actual frontend quantity: 3
+
+NVDA announced total: 2
+
+Validation| Expected| Actual| Result
+Business operation| 3 items| 3 items| Pass
+Spoken cart total| 3 items| 2 items| Fail
+
+Final Result: Fail
+
+The framework independently calculates the expected cart quantity and compares it with the actual frontend quantity and NVDA announcement.
+
+This example assumes that the announcement communicates the total cart quantity. If NVDA announces only the number of items added, that information is validated against the quantity added instead.
+
+Customer impact: The customer may receive incorrect information about the contents of the shopping cart.
+
+6.8 Dynamic Announcement Validation
+
+Some information appears dynamically after a customer performs an action.
+
+Examples include:
+
+- Product added to cart.
+- Product removed from cart.
+- Coupon applied successfully.
+- Search results updated.
+- Delivery option changed.
+- Payment validation failed.
+- Form submitted successfully.
+
+The framework captures the application state before and after the interaction.
+
+For example:
+
+Validation| Result
+Product successfully added to cart| Pass
+Cart quantity updated| Pass
+Required accessible confirmation communicated| Fail
+
+Although the business operation was successful, the accessibility test fails if the required feedback is not communicated through an appropriate accessible mechanism.
+
+7. Dynamic Expectation Generation
+
+Product information and application states can change frequently.
+
+For example:
+
+- Product prices may change during sales.
+- Available product colours may change.
+- Cart quantities depend on customer actions.
+- Shipping charges depend on location.
+- Search result counts change.
+- Product availability changes.
+- Protection plan prices vary.
+
+Maintaining hardcoded expected values for every test case would require frequent manual updates.
+
+To solve this problem, the framework uses a Dynamic Expectation Resolver.
+
+7.1 Runtime Frontend Expectations
+
+The framework reads current frontend information during every execution.
+
+For example:
+
+Execution| Frontend Price| NVDA Price| Result
+Day 1| $999| $999| Pass
+Day 2| $799| $799| Pass
+Day 3| $699| $999| Fail
+Day 4| $599| $599| Pass
+
+The test script does not require any changes when the product price changes.
+
+This verifies consistency between the displayed and spoken price. Independent pricing data can additionally be used to validate the business correctness of the price.
+
+7.2 Calculated Expectations
+
+Some expectations are calculated based on customer actions.
+
+For example:
+
+Initial cart quantity: 2
+
+Quantity being added: 1
+
+Expected quantity = Initial quantity + Added quantity
+
+Expected quantity = 2 + 1 = 3
+
+The framework then compares:
+
+- Expected quantity.
+- Actual frontend quantity.
+- NVDA announced quantity, where applicable.
+
+This ensures that incorrect frontend information is not automatically accepted as correct.
+
+7.3 Business Data Expectations
+
+Some expected values cannot be identified reliably from frontend text or visual information.
+
+For example, a dark blue colour swatch may represent a product named Midnight Blue.
+
+The framework obtains the expected colour name from product variant information and verifies whether the frontend and NVDA communicate the correct variant.
+
+7.4 State-Based Expectations
+
+The framework determines expected component states based on the intended customer interaction.
+
+Customer Action| Expected State
+Open an accordion| Expanded
+Close an accordion| Collapsed
+Select a checkbox| Checked
+Deselect a checkbox| Not checked
+Select a product variant| Selected
+Open a modal| Dialog opened
+Close a modal| Dialog closed with appropriate focus behaviour
+
+The framework verifies both the actual application behaviour and the relevant screen reader announcements.
+
+8. Hybrid Speech Validation Engine
+
+NVDA may communicate the same information using different words or sentence structures.
+
+Therefore, comparing complete speech sentences exactly is not suitable for every test case.
+
+The framework uses a Hybrid Deterministic Speech Validation Engine.
+
+This engine combines multiple validation techniques.
+
+Validator| Purpose
+Rule-based validator| Validates names, roles and states
+Pattern validator| Recognizes accepted speech variations
+Numerical validator| Validates prices, quantities and durations
+Context validator| Ensures information belongs to the correct component
+Sequence validator| Validates meaningful navigation and announcement order
+Business state validator| Verifies the actual outcome of customer actions
+Visual validator| Checks colours and other visual information where independently verifiable
+
+Example
+
+Expected information: Blue, radio button, checked.
+
+Actual NVDA Speech| Result
+Blue, radio button, checked| Pass
+Blue, checked, radio button| Pass
+Blue, radio button, checked, 2 of 3| Pass
+Black, radio button, checked| Fail
+Blue, radio button, not checked| Fail
+Blue, button, checked| Fail
+Ambiguous announcement| Needs review
+
+The framework validates the meaning of the announcement rather than its exact sentence structure.
+
+The validation rules consider the specific interaction and NVDA configuration, since not every property needs to be repeated during every announcement.
+
+The engine does not require an external AI model or paid AI API for routine validation.
+
+9. Preventing False Passes
+
+An important requirement is that the framework must not blindly trust existing accessibility attributes.
+
+For example:
+
+A button visually displays Add to cart, but its ARIA label is incorrectly defined as Remove from cart.
+
+Incorrect Validation Approach
+
+Expected value obtained from ARIA label: Remove from cart.
+
+Actual NVDA speech: Remove from cart.
+
+Result: Pass.
+
+This is a false pass because the same incorrect information is used for both expected and actual values.
+
+Our Validation Approach
+
+Expected value obtained from the visible frontend and intended functionality: Add to cart.
+
+Browser accessible name: Remove from cart.
+
+Actual NVDA speech: Remove from cart.
+
+Result: Fail.
+
+This approach detects the actual accessibility defect.
+
+The same principle applies to product colours, prices, quantities, icon-only buttons and dynamic announcements.
+
+10. Reusable Component Validation
+
+Instead of developing separate validation logic for every element on the website, the framework uses reusable component accessibility contracts.
+
+A component contract defines what accessibility information and behaviour are expected from a specific type of component.
+
+Component| Validation Coverage
+Button| Name, role and activation
+Radio button| Name, role and selection state
+Checkbox| Name, role and checked state
+Product variant| Colour, size, finish and selection
+Dropdown| Name, options and selected value
+Accordion| Name and expanded or collapsed state
+Modal dialog| Name, focus, navigation and dismissal
+Form| Labels, values and errors
+Carousel| Navigation controls and content
+Search| Suggestions, selection and result information
+Live region| Dynamic announcements
+Navigation| Links, headings and landmarks
+
+For example, the same radio button validation logic can be reused for product colours, product sizes, protection plans, shipping methods and payment methods.
+
+Only the business information changes during execution.
+
+This reduces duplicate code and improves framework maintainability.
+
+11. Defect Identification and Root Cause Analysis
+
+By comparing information from multiple sources, the framework helps identify the probable origin of an accessibility issue.
+
+Frontend| Business Data| Accessibility Tree| NVDA Speech| Probable Issue
+Correct| Correct| Correct| Correct| No issue detected
+Correct| Correct| Incorrect| Incorrect| Frontend accessibility defect
+Correct| Correct| Correct| Incorrect| Browser, screen reader or capture issue
+Incorrect| Correct| Correct| Correct| Visual frontend issue
+Incorrect| Correct| Incorrect| Incorrect| Frontend or business implementation issue
+Correct| Correct| Correct| Missing| Announcement or infrastructure issue requiring investigation
+
+This helps developers understand why a test failed instead of receiving only a generic speech mismatch.
+
+12. Comparison with UsableNet AQA
+
+UsableNet AQA is an established accessibility testing platform that provides automated accessibility testing, screen reader testing, customer journey testing, guided manual evaluation, reporting and regression monitoring.
+
+Our framework is intended to complement these existing capabilities by providing deeper, application-specific accessibility validation.
+
+12.1 Capability Comparison
+
+Capability| UsableNet AQA| Our Proposed Framework
+Automated WCAG testing| Supported| Supported
+Keyboard accessibility testing| Supported| Supported
+Screen reader testing| Supported| Real NVDA integration
+Customer journey testing| Supported| Application-specific journey testing
+Accessibility reporting| Supported| Customized reporting
+Regression testing| Supported| Supported
+Dynamic speech expectations| Not publicly documented| Runtime expectation generation
+Frontend and speech
+
+
+https://docs.google.com/document/d/1C4_SxvcBiJQi3-7Mze_JVantdZ4VdGwHuJrsywEH3AY/edit?usp=drivesdk
