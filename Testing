@@ -1,0 +1,332 @@
+We need to extend our existing NVDA accessibility automation framework to support comprehensive frontend-to-speech cross-validation and dynamic, business-aware accessibility validation.
+
+Do not redesign the existing architecture, duplicate existing modules or create a separate validation engine.
+
+1. Review the existing implementation
+
+Review the current accessibility/ directory and the existing requirements.md, design.md, tasks.md and HANDOFF.md.
+
+Pay particular attention to:
+
+- observation-page.ts
+- probes.ts
+- expectation-resolver.ts
+- binding.ts
+- providers/
+- validators/
+- aggregator.ts
+- assertions.ts
+- result.ts
+- evidence.ts
+- speech-capture.ts
+- speech-normalizer.ts
+- Existing self-test fixtures and expectations
+
+Identify which of the following requirements are already implemented, partially implemented or missing.
+
+Review actual implementation rather than assuming a capability exists based on its filename.
+
+2. Multi-layer accessibility validation
+
+Extend the existing framework to compare information from four independent layers:
+
+1. Visible and rendered frontend information.
+2. Independent business data and expected application behaviour.
+3. Browser accessibility information, including accessible name, role, value and state.
+4. Actual NVDA speech captured during real keyboard interactions.
+
+The framework must validate whether NVDA communicates correct information, not simply whether it announces something.
+
+Do not derive expected information exclusively from ARIA attributes, the accessibility tree or previously captured NVDA speech, as this can cause false passes.
+
+3. Frontend information extraction
+
+Extend the existing read-only observation layer to obtain relevant information such as:
+
+- Visible text and button labels.
+- Product names and specifications.
+- Product prices and discounts.
+- Product colours and sizes.
+- CSS properties and rendered colour swatches.
+- Selected product variants and SKUs.
+- Cart quantities and totals.
+- Form labels and error messages.
+- Selected delivery and protection options.
+- Actual application state.
+- Browser accessibility information.
+
+All frontend observation must remain read-only.
+
+Do not use Playwright clicks, programmatic focus, fill, DOM manipulation or JavaScript-triggered user events during NVDA test interactions.
+
+4. Dynamic expectation generation
+
+Extend the existing expectation resolver and providers to support:
+
+- Static expectations from reviewed copy and component contracts.
+- Runtime expectations from visible frontend information.
+- Independent expectations from approved product and business data.
+- Calculated expectations based on initial state and intended user actions.
+- State-based expectations such as checked, selected, expanded and collapsed.
+- Event-based expectations for dynamic announcements.
+
+Expected values should be generated during execution rather than hardcoded into individual test scripts.
+
+Record the source and reliability of each resolved expectation.
+
+Distinguish frontend-to-speech consistency from independently verified business correctness.
+
+If a reliable expectation cannot be established, return Needs Review instead of assuming correctness.
+
+5. Product colour and variant validation
+
+Implement reusable colour and variant validation.
+
+Example:
+
+- Product variant data: Blue.
+- Actual rendered swatch: Blue.
+- Browser accessible name: Black.
+- Actual NVDA speech: Black, radio button, checked.
+
+Expected result: Fail due to incorrect accessible colour information.
+
+Validate the following independently:
+
+- Product variant identity and SKU.
+- Expected commercial colour name.
+- Visible colour label, where available.
+- CSS colour or rendered swatch evidence.
+- Accessible name.
+- Component role.
+- Actual selection state.
+- NVDA announced colour and selection state.
+
+Use independently verified product data to determine commercial colour names such as Midnight Blue or Graphite.
+
+CSS RGB values and screenshots should be supporting evidence. Do not assume that RGB values alone can determine an exact commercial colour name.
+
+Ensure that a visually incorrect swatch is also detected where reliable visual expectations exist, even if NVDA announces the correct product colour.
+
+6. Dynamic numerical validation
+
+Extend the existing numeric validator to support:
+
+- Product prices.
+- Promotional discounts.
+- Cart quantities.
+- Cart totals.
+- Shipping charges.
+- Protection plan prices and durations.
+- Search result counts.
+- Product specifications.
+
+Example:
+
+Frontend price: $799.99.
+
+NVDA speech: 999 dollars and 99 cents.
+
+Expected result: Fail.
+
+Equivalent representations of the same numerical value should pass.
+
+Validate currency, units and numerical context, not just the presence of a matching number.
+
+Ensure that an unrelated price, quantity or number from another component cannot cause a false pass.
+
+7. Business-state validation
+
+Extend the existing providers, probes and state validators to independently verify expected business outcomes.
+
+Example:
+
+- Initial cart quantity: 2.
+- Quantity added: 1.
+- Expected cart quantity: 3.
+- Actual frontend quantity: 4.
+- NVDA announced total: 4.
+
+The frontend-to-speech consistency check passes, but the business-state validation fails.
+
+Report functional and accessibility results separately.
+
+Also distinguish between an announcement describing the quantity added and an announcement describing the total cart quantity.
+
+Apply the same principle to product selection, cart removal, delivery selection, protection plans, discounts and other supported business operations.
+
+8. Semantic speech validation
+
+Reuse the existing hybrid deterministic validators.
+
+Validate meaningful information rather than requiring an exact sentence match.
+
+Example expectation:
+
+- Name: Blue.
+- Role: Radio button.
+- State: Checked.
+
+Accept:
+
+- Blue, radio button, checked.
+- Blue, checked, radio button.
+
+Reject:
+
+- Black, radio button, checked.
+- Blue, radio button, not checked.
+- Blue, button, checked.
+
+Handle negative states correctly. The word checked inside not checked must not produce a positive match.
+
+Ensure that information belongs to the correct component and keyboard action.
+
+Do not require every accessibility property to be repeated during every interaction. Determine required announcements according to the component contract, action and NVDA configuration.
+
+9. Dynamic announcement validation
+
+Support validation of:
+
+- Product added to cart.
+- Product removed from cart.
+- Search results updated.
+- Coupon applied.
+- Delivery option changed.
+- Form validation errors.
+- Product availability changes.
+- Other relevant application status messages.
+
+Capture fresh speech associated with the specific user action.
+
+Handle asynchronous announcements, delayed speech, interrupted speech, unrelated announcements and stale speech.
+
+Do not allow speech from a previous action to satisfy the current assertion.
+
+For form errors, validate the correct field association and whether the error is accessible through an appropriate interaction, rather than always requiring an immediate announcement.
+
+10. Reusable component contracts
+
+Integrate these validation capabilities into the planned Phase 3 component contracts and application bindings.
+
+Create reusable validation contracts for:
+
+- Buttons and icon-only buttons.
+- Links.
+- Radio buttons.
+- Checkboxes.
+- Product colour swatches.
+- Product size selectors.
+- Dropdowns and comboboxes.
+- Accordions.
+- Modal dialogs.
+- Forms and validation errors.
+- Product prices.
+- Cart information.
+- Live regions and status messages.
+
+Avoid duplicating validation logic across individual test cases.
+
+Application bindings should provide component identity, frontend observation targets, independent data references and relevant business expectations.
+
+Keep generic validation logic independent of application-specific selectors and business data.
+
+11. Cross-page consistency validation
+
+Design support for maintaining business expectations throughout customer journeys.
+
+Example:
+
+A customer selects a Blue product on the product details page.
+
+Verify that the correct product variant, colour, quantity and applicable pricing information are maintained and communicated across:
+
+- Product details page.
+- Shopping cart.
+- Checkout.
+- Order summary.
+
+Account for legitimate business changes such as promotions, taxes and delivery charges.
+
+Do not perform real payment transactions or place orders.
+
+12. Validation results and evidence
+
+Extend the existing result aggregator and evidence reporting to include:
+
+- Test case and component identity.
+- Keyboard action performed.
+- Expectation source.
+- Independently expected information.
+- Actual frontend information.
+- Actual browser accessibility information.
+- Raw NVDA speech.
+- Normalized NVDA speech.
+- Individual validation results.
+- Functional result.
+- Accessibility result.
+- Probable root cause.
+- Customer impact.
+- Supporting screenshot where applicable.
+
+Use the existing outcome model and extend it only where necessary.
+
+Distinguish confirmed accessibility defects, business failures, ambiguous evidence and infrastructure failures.
+
+Browser focus loss or NVDA connection failure must not be incorrectly reported as an application accessibility defect.
+
+13. Framework self-validation
+
+Extend the existing self-test fixtures with controlled positive and negative scenarios covering:
+
+- Correct and incorrect button names.
+- Incorrect icon-only button names.
+- Incorrect colour announcements.
+- Incorrect rendered colour.
+- Incorrect product variant selection.
+- Incorrect selection state.
+- Incorrect dynamic price.
+- Equivalent numerical speech representations.
+- Incorrect cart quantity.
+- Frontend and NVDA both communicating an incorrect business value.
+- Missing required dynamic announcements.
+- Incorrect field error association.
+- Stale or unrelated speech.
+- Equivalent speech with different wording.
+- Missing independent expectation sources.
+
+Verify that the engine correctly distinguishes valid behaviour, confirmed defects, ambiguous results and infrastructure failures.
+
+Preserve all existing passing tests.
+
+14. Execution constraints
+
+- Preserve the existing real keyboard and NVDA interaction architecture.
+- Use Playwright for read-only frontend observation and evidence.
+- Maintain local Windows execution with one NVDA worker.
+- Do not introduce external AI APIs or paid services.
+- Do not modify existing functional automation.
+- Do not introduce production execution.
+- Do not introduce unnecessary dependencies.
+- Do not weaken existing assertions to make failing tests pass.
+- Do not redesign working modules unnecessarily.
+
+15. Required deliverables
+
+First, provide:
+
+1. A concise gap analysis showing what is already implemented, partially implemented and missing.
+2. Existing modules that need modification.
+3. New modules required, only if necessary.
+4. Updated expectation resolution and validation flow.
+5. Proposed reusable component contract structure.
+6. Proposed assertion API with examples for button, colour, price, cart quantity and dynamic announcements.
+7. Self-test coverage required.
+8. A phased implementation plan integrated into the existing Phase 3 tasks.
+
+Update the existing specification documents instead of creating duplicate specifications.
+
+Do not start implementation until I approve the gap analysis and implementation plan.
+
+Keep the response concise and focus on missing functionality rather than explaining the entire existing framework again.
+
